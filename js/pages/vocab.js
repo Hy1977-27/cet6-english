@@ -8,10 +8,19 @@ import { esc, icon, toast, getWords, refreshShell, sourceNote } from '../ui.js';
 const SRC_LABEL = { cet6: '六级核心词', cet4: '四级核心词' };
 
 let speakVoice = null;
-function speak(text) {
+let speakAudio = null;
+
+// 单词发音用仓库内 mp3（audio/words/<小写单词>.mp3），所有浏览器/系统都能播；
+// 仅在音频不可用时才回退到浏览器朗读（部分 WebView 不支持）。
+function wordAudioUrl(text) {
+  const w = String(text || '').trim().toLowerCase();
+  return /^[a-z][a-z-]*$/.test(w) ? './audio/words/' + w + '.mp3' : '';
+}
+
+function speakFallback(text, silent) {
   try {
     if (!('speechSynthesis' in window)) {
-      toast('当前浏览器不支持朗读，可点击音标旁按钮重试');
+      if (!silent) toast('发音音频加载失败，请检查网络或稍后重试');
       return;
     }
     window.speechSynthesis.cancel();
@@ -25,7 +34,25 @@ function speak(text) {
     if (speakVoice) u.voice = speakVoice;
     window.speechSynthesis.speak(u);
   } catch (e) {
-    toast('朗读失败：' + (e?.message || e));
+    if (!silent) toast('朗读失败：' + (e?.message || e));
+  }
+}
+
+function speak(text, opts) {
+  const silent = Boolean(opts && opts.silent);
+  const url = wordAudioUrl(text);
+  if (!url) { speakFallback(text, silent); return; }
+  try {
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) { /* ignore */ }
+    if (speakAudio) speakAudio.pause();
+    speakAudio = new Audio(url);
+    speakAudio.preload = 'auto';
+    const p = speakAudio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => { speakFallback(text, silent); });
+    }
+  } catch (e) {
+    speakFallback(text, silent);
   }
 }
 
@@ -167,8 +194,8 @@ export async function render(root, params) {
           ${run.idx > 0 ? `<button class="link-btn small" type="button" data-act="end-run">提前结束本轮</button>` : ''}
         </div>
       </div>`;
-    // 自动朗读一次
-    speak(item.w);
+    // 自动朗读一次（首次自动播放被浏览器拦截时不弹提示，点音标按钮即可播）
+    speak(item.w, { silent: true });
   }
 
   function grade(q) {
@@ -312,6 +339,6 @@ export async function render(root, params) {
   }
 
   window.__cet6Cleanup = () => {
-    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) { /* ignore */ }
+    try { if (speakAudio) speakAudio.pause(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) { /* ignore */ }
   };
 }

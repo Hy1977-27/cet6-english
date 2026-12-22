@@ -5,7 +5,7 @@
  *  - 导航请求离线回退到缓存 index.html
  * 变更缓存清单/版本时同步修改 VERSION。
  */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const SHELL_CACHE = `cet6-shell-${VERSION}`;
 const DATA_CACHE = `cet6-data-${VERSION}`;
 const AUDIO_CACHE = 'cet6-audio-v1';
