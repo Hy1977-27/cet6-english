@@ -1,0 +1,264 @@
+{
+ "exams": [
+  {
+   "id": "cet6_2024_06_1",
+   "session": "2024.06",
+   "year": 2024,
+   "month": 6,
+   "set": 1,
+   "label": "2024年6月第1套",
+   "short": "2024.06·1套",
+   "hasListening": true,
+   "hasAudio": true,
+   "audioMode": "segments",
+   "listeningScorable": 25,
+   "scorableParts": [
+    "writing",
+    "listening",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": null
+  },
+  {
+   "id": "cet6_2024_06_2",
+   "session": "2024.06",
+   "year": 2024,
+   "month": 6,
+   "set": 2,
+   "label": "2024年6月第2套",
+   "short": "2024.06·2套",
+   "hasListening": true,
+   "hasAudio": true,
+   "audioMode": "segments",
+   "listeningScorable": 25,
+   "scorableParts": [
+    "writing",
+    "listening",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": null
+  },
+  {
+   "id": "cet6_2024_06_3",
+   "session": "2024.06",
+   "year": 2024,
+   "month": 6,
+   "set": 3,
+   "label": "2024年6月第3套",
+   "short": "2024.06·3套",
+   "hasListening": false,
+   "hasAudio": false,
+   "audioMode": null,
+   "listeningScorable": 0,
+   "scorableParts": [
+    "writing",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": "本套源卷未提供听力部分（多题多卷：听力内容同本场第1套，选项顺序不同），可直接练阅读与写译。"
+  },
+  {
+   "id": "cet6_2024_12_1",
+   "session": "2024.12",
+   "year": 2024,
+   "month": 12,
+   "set": 1,
+   "label": "2024年12月第1套",
+   "short": "2024.12·1套",
+   "hasListening": true,
+   "hasAudio": true,
+   "audioMode": "segments",
+   "listeningScorable": 25,
+   "scorableParts": [
+    "writing",
+    "listening",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": null
+  },
+  {
+   "id": "cet6_2024_12_2",
+   "session": "2024.12",
+   "year": 2024,
+   "month": 12,
+   "set": 2,
+   "label": "2024年12月第2套",
+   "short": "2024.12·2套",
+   "hasListening": true,
+   "hasAudio": true,
+   "audioMode": "segments",
+   "listeningScorable": 25,
+   "scorableParts": [
+    "writing",
+    "listening",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": null
+  },
+  {
+   "id": "cet6_2024_12_3",
+   "session": "2024.12",
+   "year": 2024,
+   "month": 12,
+   "set": 3,
+   "label": "2024年12月第3套",
+   "short": "2024.12·3套",
+   "hasListening": false,
+   "hasAudio": false,
+   "audioMode": null,
+   "listeningScorable": 0,
+   "scorableParts": [
+    "writing",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": "本套源卷未提供听力部分（多题多卷：听力同本场第1套），可直接练阅读与写译。"
+  },
+  {
+   "id": "cet6_2025_12_1",
+   "session": "2025.12",
+   "year": 2025,
+   "month": 12,
+   "set": 1,
+   "label": "2025年12月第1套",
+   "short": "2025.12·1套",
+   "hasListening": true,
+   "hasAudio": true,
+   "audioMode": "segments",
+   "listeningScorable": 15,
+   "scorableParts": [
+    "writing",
+    "listening",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": "第16–25题答案未收录：前15题可判分，16–25题可听音自测。"
+  },
+  {
+   "id": "cet6_2025_12_2",
+   "session": "2025.12",
+   "year": 2025,
+   "month": 12,
+   "set": 2,
+   "label": "2025年12月第2套",
+   "short": "2025.12·2套",
+   "hasListening": true,
+   "hasAudio": true,
+   "audioMode": "segments",
+   "listeningScorable": 25,
+   "scorableParts": [
+    "writing",
+    "listening",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": null
+  },
+  {
+   "id": "cet6_2025_12_3",
+   "session": "2025.12",
+   "year": 2025,
+   "month": 12,
+   "set": 3,
+   "label": "2025年12月第3套",
+   "short": "2025.12·3套",
+   "hasListening": false,
+   "hasAudio": false,
+   "audioMode": null,
+   "listeningScorable": 0,
+   "scorableParts": [
+    "writing",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": "本套源卷未提供听力部分（多题多卷：听力同本场第1套），可直接练阅读与写译。"
+  },
+  {
+   "id": "cet6_2026_06_1",
+   "session": "2026.06",
+   "year": 2026,
+   "month": 6,
+   "set": 1,
+   "label": "2026年6月第1套",
+   "short": "2026.06·1套",
+   "hasListening": true,
+   "hasAudio": true,
+   "audioMode": "full",
+   "listeningScorable": 25,
+   "scorableParts": [
+    "writing",
+    "listening",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": "本套听力为整段音频（无长停顿），播放时请手动暂停或拖动进度回放。"
+  },
+  {
+   "id": "cet6_2026_06_2",
+   "session": "2026.06",
+   "year": 2026,
+   "month": 6,
+   "set": 2,
+   "label": "2026年6月第2套",
+   "short": "2026.06·2套",
+   "hasListening": true,
+   "hasAudio": false,
+   "audioMode": null,
+   "listeningScorable": 25,
+   "scorableParts": [
+    "writing",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": "本套暂无听力音频：听力题与答案已保留，但暂时只能练阅读与写译。"
+  },
+  {
+   "id": "cet6_2026_06_3",
+   "session": "2026.06",
+   "year": 2026,
+   "month": 6,
+   "set": 3,
+   "label": "2026年6月第3套",
+   "short": "2026.06·3套",
+   "hasListening": false,
+   "hasAudio": false,
+   "audioMode": null,
+   "listeningScorable": 0,
+   "scorableParts": [
+    "writing",
+    "cloze",
+    "matching",
+    "sectionC",
+    "translation"
+   ],
+   "note": "本套源卷未提供听力部分（多题多卷：听力同本场第1套），可直接练阅读与写译。"
+  }
+ ],
+ "source": "0609x 整理版真题与答案解析（非官方，仅供参考）"
+}
