@@ -6,7 +6,7 @@ import {
   state, wrongList, updateWrong, removeWrong, completeLinkedTask, isTaskDone, localDateStr,
 } from '../store.js';
 import {
-  esc, icon, toast, confirmDialog, refreshShell, chipForKind, emptyState, sourceNote,
+  esc, icon, toast, confirmDialog, refreshShell, chipForKind, emptyState, sourceNote, explainHtml,
 } from '../ui.js';
 
 const FILTERS = [
@@ -69,6 +69,7 @@ function itemHtml(item) {
         <span class="ans-pill bad">你的答案：${esc(chosenLabel(item))}</span>
         <span class="ans-pill good">正确答案：${esc(answerLabel(item))}</span>
       </div>
+      ${item.explain ? explainHtml({ explain: item.explain }, item.answer, item.answer) : ''}
       <div class="wrong-note">
         <input class="input" type="text" data-note="${esc(item.id)}" maxlength="160"
           placeholder="写一句错因（如：没听出同义替换 / 词性判断错）" value="${esc(item.note || '')}">

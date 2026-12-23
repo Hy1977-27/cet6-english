@@ -365,3 +365,27 @@ export function chipForKind(kind) {
   const cls = kind === 'listening' ? 'blue' : kind === 'cloze' ? 'amber' : kind === 'matching' ? 'coral' : kind === 'sectionC' ? 'green' : '';
   return `<span class="chip ${cls}">${esc(KIND_LABEL[kind] || kind || '练习')}</span>`;
 }
+
+// 听力逐题精讲（数据来自 exam JSON 的 question.explain）
+export function explainHtml(q, ans, sel) {
+  const ex = q && q.explain;
+  if (!ex) return '';
+  const wrong = !sel || (ans && sel !== ans);
+  const traps = ex.traps || {};
+  const trapKeys = Object.keys(traps).sort();
+  const para = Array.isArray(ex.paraphrase) ? ex.paraphrase : [];
+  return `<details class="explain-box"${wrong ? ' open' : ''}>
+    <summary>${icon('sparkles', 15)} ${wrong ? '为什么错了？看精讲' : '看精讲'}</summary>
+    <div class="explain-inner">
+      ${ex.evidence_en ? `<div class="ex-block ex-evidence">
+        <div class="ex-label">原文依据</div>
+        <p class="ex-en">${esc(ex.evidence_en)}</p>
+        ${ex.evidence_zh ? `<p class="ex-zh">${esc(ex.evidence_zh)}</p>` : ''}
+      </div>` : ''}
+      ${ex.reason ? `<div class="ex-block"><div class="ex-label">为什么选 ${esc(ans || '')}</div><p>${esc(ex.reason)}</p></div>` : ''}
+      ${para.length ? `<div class="ex-block"><div class="ex-label">同义替换</div><div class="ex-chips">${para.map(p => `<span class="ex-chip">${esc(p)}</span>`).join('')}</div></div>` : ''}
+      ${trapKeys.length ? `<div class="ex-block"><div class="ex-label">干扰项为什么错</div><ul class="ex-traps">${trapKeys.map(k => `<li><b>${esc(k)}</b><span>${esc(traps[k])}</span></li>`).join('')}</ul></div>` : ''}
+      ${ex.tip ? `<div class="ex-block ex-tip"><div class="ex-label">听音提示</div><p>${esc(ex.tip)}</p></div>` : ''}
+    </div>
+  </details>`;
+}

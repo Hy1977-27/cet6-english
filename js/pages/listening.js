@@ -5,7 +5,7 @@
 import { state, addWrong, addSession, completeLinkedTask, localDateStr } from '../store.js';
 import {
   esc, icon, toast, getExam, audioUrl, flattenListening, isScorable, loadingHtml,
-  errorHtml, refreshShell, resultBanner, sourceNote,
+  errorHtml, refreshShell, resultBanner, sourceNote, explainHtml,
 } from '../ui.js';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5];
@@ -236,10 +236,15 @@ export async function render(root, params) {
                   : `正确答案：<b>${esc(ans)}</b>${sel ? ` · 你选：<b>${esc(sel)}</b>` : ' · 未作答'}`)
                 : `答案未收录，可回听自测${sel ? `（你选了 ${esc(sel)}）` : ''}`
             }</div>` : ''}
+            ${locked ? explainHtml(q, ans, sel) : ''}
           </div>`;
         }).join('')}
         ${isSubmitted ? `
           ${resultBanner(results[g.index]?.correct || 0, results[g.index]?.total || 0)}
+          ${g.transcript ? `<details class="transcript-box">
+            <summary>${icon('book', 16)} 查看本组听力原文</summary>
+            <div class="transcript-text">${esc(g.transcript)}</div>
+          </details>` : ''}
           <div class="btn-row mt-12">
             ${viewG + 1 < selected.length ? `<button class="btn primary sm" type="button" data-act="next-group">下一组 ${icon('right', 14)}</button>` : ''}
             <button class="btn ghost sm" type="button" data-act="redo">重做本组</button>
@@ -308,6 +313,7 @@ export async function render(root, params) {
           opts: q.opts || [],
           chosen: sel || '',
           answer: ans,
+          explain: q.explain || null,
           date: localDateStr(),
         });
       }
