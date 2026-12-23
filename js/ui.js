@@ -306,7 +306,7 @@ export function emptyState(title, desc = '', actions = '') {
 }
 
 export function sourceNote() {
-  return `<p class="source-note">题目与答案来自公开资料（0609x 整理版等），非官方发布，仅供个人学习参考；题目版权归原考试机构所有。<br>学习数据与 API Key 只保存在当前浏览器的本机存储中，不会上传服务器。</p>`;
+  return `<p class="source-note">题目与答案来自公开资料（0609x 整理版等），非官方发布，仅供个人学习参考；题目版权归原考试机构所有。听力原文由音频语音识别转写、精讲解析由 AI 生成并经程序校验，如有个别识别误差以原音频为准。<br>学习数据与 API Key 只保存在当前浏览器的本机存储中，不会上传服务器。</p>`;
 }
 
 export function loadingHtml(text = '正在加载…') {

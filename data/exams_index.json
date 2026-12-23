@@ -141,7 +141,7 @@
    "hasListening": true,
    "hasAudio": true,
    "audioMode": "segments",
-   "listeningScorable": 15,
+   "listeningScorable": 25,
    "scorableParts": [
     "writing",
     "listening",
@@ -150,7 +150,7 @@
     "sectionC",
     "translation"
    ],
-   "note": "第16–25题答案未收录：前15题可判分，16–25题可听音自测。"
+   "note": null
   },
   {
    "id": "cet6_2025_12_2",

@@ -44,10 +44,8 @@ JSON 格式：{"questions":[{"num":1,"evidence_en":"...","evidence_zh":"...","re
 
 
 def norm(t):
-    t = str(t or "")
-    for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'), ("—", "-"), ("–", "-")):
-        t = t.replace(a, b)
-    return re.sub(r"\s+", " ", t).strip().lower()
+    t = str(t or "").lower()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", t)).strip()
 
 
 def asr_group(seg, force=False):
@@ -116,9 +114,9 @@ def explain_group(exam, group, transcript, force=False):
     qnums = [q["num"] for q in group["questions"]]
     if not force and all(q.get("explain") for q in group["questions"]):
         return {q["num"]: q["explain"] for q in group["questions"]}
-    ans = exam["answers"]["listening"]
+    ans_list = exam["answers"]["listening"]
     qinfo = [
-        {"num": q["num"], "answer": ans[q["num"] - 1], "options": dict(zip("ABCD", q["opts"]))}
+        {"num": q["num"], "answer": ans_list[q["num"] - 1], "options": dict(zip("ABCD", q["opts"]))}
         for q in group["questions"]
     ]
     nt = norm(transcript)
@@ -138,20 +136,35 @@ def explain_group(exam, group, transcript, force=False):
             x = qs.get(n)
             if not x or not (x.get("evidence_en") and x.get("evidence_zh") and x.get("reason") and x.get("tip") and isinstance(x.get("traps"), dict)):
                 bad.append(n)
+                continue
+            ans = ans_list[n - 1] if n - 1 < len(ans_list) else None
+            wrong_letters = {k for k in "ABCD" if k != ans}
+            if not ans or not wrong_letters.issubset(set(x["traps"].keys())):
+                bad.append(n)
+                continue
             elif norm(x["evidence_en"]) not in nt:
                 bad.append(n)
         if not bad:
-            return {n: clean_explain(qs[n], ans[n - 1] if n - 1 < len(ans) else "") for n in qnums}
+            return {n: clean_explain(qs[n], ans_list[n - 1] if n - 1 < len(ans_list) else "") for n in qnums}
         missing = [n for n in qnums if n in bad]
         feedback = (
             "\n注意：上次输出有问题，以下题号需要修正："
             + "、".join(str(x) for x in missing)
-            + "。evidence_en 必须逐字摘自原文（不能改写），且属于原文证据句。请重新输出完整 JSON。"
+            + "。evidence_en 必须逐字摘自原文（不能改写）；traps 必须包含除正确答案外的三个选项字母。请重新输出完整 JSON。"
         )
     if data:
         qs = {int(x.get("num")): x for x in data.get("questions", []) if x.get("num") is not None}
         if all(n in qs for n in qnums):
-            return {n: clean_explain(qs[n], ans[n - 1] if n - 1 < len(ans) else "") for n in qnums}
+            ok = True
+            for n in qnums:
+                x = qs[n]
+                ans = ans_list[n - 1] if n - 1 < len(ans_list) else None
+                wrong_letters = {k for k in "ABCD" if k != ans}
+                if not (x.get("evidence_en") and norm(x["evidence_en"]) in nt and isinstance(x.get("traps"), dict) and wrong_letters.issubset(set(x["traps"].keys()))):
+                    ok = False
+                    break
+            if ok:
+                return {n: clean_explain(qs[n], ans_list[n - 1] if n - 1 < len(ans_list) else "") for n in qnums}
     raise RuntimeError("解析生成失败 group qlo=%s" % group.get("qlo"))
 
 
@@ -170,28 +183,61 @@ def clean_explain(x, answer):
     }
 
 
+FULL_MARKER_RE = re.compile(
+    r"(?i)(?:conversation|passage|recording)\s+(?:one|two|three|four|1|2|3|4)\b"
+)
+
+
+def split_full_transcript(text, n_groups):
+    """整段听力：按 Conversation one/two、Passage 1/2、Recording 1/2/3 等标记切给各组。"""
+    marks = [m.start() for m in FULL_MARKER_RE.finditer(text)]
+    if len(marks) != n_groups:
+        raise RuntimeError(f"整段听力切分失败：找到 {len(marks)} 个起点标记，需要 {n_groups} 个")
+    marks.append(len(text))
+    return [text[marks[i]:marks[i + 1]].strip() for i in range(n_groups)]
+
+
 def process_exam(exam_id, force=False):
     path = os.path.join(EXAM_DIR, exam_id + ".json")
     exam = json.load(open(path, encoding="utf-8"))
-    segs = {s["qlo"]: s for s in (exam.get("audio") or {}).get("groups") or []}
+    audio = exam.get("audio") or {}
     groups = [g for sec in (exam.get("listening") or []) for g in (sec.get("groups") or [])]
-    if not groups or not segs:
-        print(f"[{exam_id}] 无分段听力音频，跳过")
+    if not groups:
+        print(f"[{exam_id}] 无听力题，跳过")
         return
 
-    def work(g):
-        seg = segs.get(g["qlo"])
-        if not seg:
-            return g["qlo"], None, None
-        text = asr_group(seg, force=force)
-        ex = explain_group(exam, g, text, force=force)
-        return g["qlo"], text, ex
+    if audio.get("mode") == "full" and audio.get("file"):
+        full_text = asr_group({"file": audio["file"]}, force=force)
+        chunks = split_full_transcript(full_text, len(groups))
 
-    results = {}
-    with concurrent.futures.ThreadPoolExecutor(3) as pool:
-        for qlo, text, ex in pool.map(work, groups):
-            results[qlo] = (text, ex)
-            print(f"[{exam_id}] group qlo={qlo} done", flush=True)
+        def work_full(pair):
+            g, text = pair
+            ex = explain_group(exam, g, text, force=force)
+            return g["qlo"], text, ex
+
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            results = {qlo: (text, ex) for qlo, text, ex in pool.map(work_full, zip(groups, chunks))}
+            for qlo in results:
+                print(f"[{exam_id}] group qlo={qlo} done", flush=True)
+    else:
+        segs = {s["qlo"]: s for s in audio.get("groups") or []}
+        if not segs:
+            print(f"[{exam_id}] 无分段听力音频，跳过")
+            return
+
+        def work(g):
+            seg = segs.get(g["qlo"])
+            if not seg:
+                return g["qlo"], None, None
+            text = asr_group(seg, force=force)
+            ex = explain_group(exam, g, text, force=force)
+            return g["qlo"], text, ex
+
+        results = {}
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            for qlo, text, ex in pool.map(work, groups):
+                results[qlo] = (text, ex)
+                print(f"[{exam_id}] group qlo={qlo} done", flush=True)
 
     changed = False
     for g in groups:
