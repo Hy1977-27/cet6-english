@@ -236,6 +236,13 @@ export async function getExam(id) {
   return cache.exams.get(id);
 }
 
+export async function getStories() {
+  if (!cache.stories) {
+    cache.stories = await once('stories', () => fetchJson(new URL('stories.json', DATA_BASE)));
+  }
+  return cache.stories;
+}
+
 export async function getWords(src = 'cet6') {
   const file = src === 'cet4' ? 'words_cet4.json' : 'words.json';
   if (!cache.words.has(file)) {

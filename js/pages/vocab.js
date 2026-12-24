@@ -4,6 +4,7 @@
  */
 import { state, localDateStr, gradeWord, vocabStats, buildVocabQueue, addSession, completeLinkedTask, isMastered } from '../store.js';
 import { esc, icon, toast, getWords, refreshShell, sourceNote } from '../ui.js';
+import { renderStory } from './vocab_story.js';
 
 const SRC_LABEL = { cet6: '六级核心词', cet4: '四级核心词' };
 
@@ -85,11 +86,16 @@ function modeTabs(src, active) {
 export async function render(root, params) {
   refreshShell();
   const src = params.get('src') === 'cet4' ? 'cet4' : 'cet6';
+  const mode = params.get('mode') || '';
+  // 六级核心词 · 每日任务 → 故事模式（读故事 / 挖空 / 听写 / 跟读）
+  if (src === 'cet6' && mode === 'daily') {
+    await renderStory(root, params);
+    return;
+  }
   const today = localDateStr();
   const words = await getWords(src);
   const linkedTask = params.get('task');
   const linkedDate = params.get('date');
-  const mode = params.get('mode') || '';
   const nNew = Math.max(1, Math.min(100, parseInt(params.get('n') || '20', 10) || 20));
 
   // 本轮学习状态（仅内存；成绩在完成时写入本地存储）
@@ -123,16 +129,22 @@ export async function render(root, params) {
       <div class="vocab-stage">
         <div class="vocab-finish">
           <h3 style="margin-bottom:4px">${SRC_LABEL[src]}</h3>
-          <p>${linkedTask ? `今日任务：新词 ${nNew} 个 + 到期复习` : '选一种节奏开始'}</p>
+          <p>${src === 'cet6'
+            ? (linkedTask ? `今日任务：故事学新词 ${nNew} 个 + 到期复习` : '先读今日故事，再快速复习到期词')
+            : (linkedTask ? `今日任务：新词 ${nNew} 个 + 到期复习` : '选一种节奏开始')}</p>
           <div class="finish-stats">
             <div><b>${vocabStats(src, words.length, today).due}</b><span>到期复习</span></div>
             <div><b>${nNew}</b><span>今日新词</span></div>
             <div><b>${words.length}</b><span>词库总量</span></div>
           </div>
           <div class="btn-row" style="justify-content:center">
-            <button class="btn primary" type="button" data-act="start-daily" data-n="${nNew}">开始今日单词</button>
-            <button class="btn soft" type="button" data-act="start-review">只复习到期</button>
-            <button class="btn ghost" type="button" data-act="show-list">浏览词表</button>
+            ${src === 'cet6'
+              ? `<a class="btn primary" href="#/vocab?src=cet6&mode=daily&n=${nNew}${linkedTask ? `&task=${encodeURIComponent(linkedTask)}&date=${encodeURIComponent(linkedDate || today)}` : ''}">📖 开始今日故事</a>
+                 <button class="btn soft" type="button" data-act="start-review">快速复习到期</button>
+                 <button class="btn ghost" type="button" data-act="show-list">浏览词表</button>`
+              : `<button class="btn primary" type="button" data-act="start-daily" data-n="${nNew}">开始今日单词</button>
+                 <button class="btn soft" type="button" data-act="start-review">只复习到期</button>
+                 <button class="btn ghost" type="button" data-act="show-list">浏览词表</button>`}
           </div>
           <div class="muted-box mt-16" style="text-align:left">
             <b>怎么复习？</b><br>

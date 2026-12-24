@@ -191,6 +191,24 @@ export function getPhaseInfo(dateStr, settings = DEFAULT_SETTINGS) {
 // ---------------------------------------------------------------------------
 // 任务骨架（尚未指定具体试卷）
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// 六级核心词故事计划（24 → 12 → 0）：与 data/stories.json 的 128 篇分组一一对应
+// 前 5 天 25 词（24 + 多出的 5 词前移），其后 62 天 24 词；3/1–4/30 每天 12 词；5 月起 0 新词
+// ---------------------------------------------------------------------------
+export const STORY_START_DATE = '2026-12-24';
+
+export function vocabQuota(dateStr) {
+  if (dateStr < STORY_START_DATE) return 20;
+  if (dateStr <= '2027-02-28') return diffDays(STORY_START_DATE, dateStr) < 5 ? 25 : 24;
+  if (dateStr <= '2027-04-30') return 12;
+  return 0;
+}
+
+function storyVocab(dateStr, minutes) {
+  const n = vocabQuota(dateStr);
+  return { type: 'vocab', src: 'cet6', n, minutes: n > 0 ? Math.max(12, minutes) : 8 };
+}
+
 function baseVocab(phase, settings, n = 20, minutes = 8) {
   const src = (phase >= 2 && settings.track === 'cet4') ? 'cet4' : 'cet6';
   return { type: 'vocab', src, n, minutes };
@@ -210,20 +228,20 @@ export function getTaskTokens(dateStr, settings = DEFAULT_SETTINGS) {
 
   if (phase === 1) {
     if (dow === 1) { // 周一
-      tokens.push(baseVocab(1, settings, 20, 8), { type: 'listen', groups: 1, minutes: 10 });
+      tokens.push(storyVocab(dateStr, 8), { type: 'listen', groups: 1, minutes: 10 });
     } else if (dow === 2) { // 周二
-      tokens.push(baseVocab(1, settings, 20, 8), { type: 'cloze', minutes: 10 });
+      tokens.push(storyVocab(dateStr, 8), { type: 'cloze', minutes: 10 });
     } else if (dow === 3) { // 周三
-      tokens.push(baseVocab(1, settings, 20, 8), { type: 'listen', groups: 1, minutes: 10 });
+      tokens.push(storyVocab(dateStr, 8), { type: 'listen', groups: 1, minutes: 10 });
     } else if (dow === 4) { // 周四
-      tokens.push(baseVocab(1, settings, 20, 8), { type: 'matching', minutes: 10 });
+      tokens.push(storyVocab(dateStr, 8), { type: 'matching', minutes: 10 });
     } else if (dow === 5) { // 周五
-      tokens.push(baseVocab(1, settings, 20, 8), { type: 'translation', minutes: 10 });
+      tokens.push(storyVocab(dateStr, 8), { type: 'translation', minutes: 10 });
     } else if (dow === 6) { // 周六
-      tokens.push(baseVocab(1, settings, 20, 10), { type: 'vocab4', src: 'cet4', n: 15, minutes: 8 },
+      tokens.push(storyVocab(dateStr, 10), { type: 'vocab4', src: 'cet4', n: 15, minutes: 8 },
         { type: 'listen', groups: 2, minutes: 25 }, { type: 'sectionC', p: 0, minutes: 15 });
     } else { // 周日
-      tokens.push(baseVocab(1, settings, 20, 10), { type: 'vocab4', src: 'cet4', n: 15, minutes: 8 },
+      tokens.push(storyVocab(dateStr, 10), { type: 'vocab4', src: 'cet4', n: 15, minutes: 8 },
         { type: 'writing', minutes: 20 }, { type: 'review', minutes: 10 });
     }
     return tokens;
@@ -232,15 +250,16 @@ export function getTaskTokens(dateStr, settings = DEFAULT_SETTINGS) {
   if (phase === 2) {
     if (settings.track === 'cet4') {
       // 四级冲刺：单词换成四级核心词，真题降维训练
-      tokens.push(...phase2Tokens(true, dow));
+      tokens.push(...phase2Tokens(true, dow, dateStr));
     } else {
-      tokens.push(...phase2Tokens(false, dow));
+      tokens.push(...phase2Tokens(false, dow, dateStr));
     }
     return tokens;
   }
 
   if (phase === 3) {
-    tokens.push(baseVocab(3, settings, 25, 8));
+    const isCet4Track = settings.track === 'cet4';
+    tokens.push(isCet4Track ? baseVocab(3, settings, 25, 8) : storyVocab(dateStr, 8));
     if (dow === 1) tokens.push({ type: 'listen', groups: 1, minutes: 12 });
     else if (dow === 2) tokens.push({ type: 'cloze', minutes: 12 });
     else if (dow === 3) tokens.push({ type: 'listen', groups: 1, minutes: 12 });
@@ -248,13 +267,16 @@ export function getTaskTokens(dateStr, settings = DEFAULT_SETTINGS) {
     else if (dow === 5) tokens.push({ type: 'translation', minutes: 12 });
     else if (dow === 6) tokens.push({ type: 'listenFull', minutes: 25 }, { type: 'review', minutes: 15 });
     else tokens.push({ type: 'readingFull', minutes: 30 }, { type: 'writing', minutes: 15 }, { type: 'review', minutes: 10 });
-    if (dow === 0) tokens[0].minutes = 8;
-    if (dow === 6) { tokens[0].minutes = 10; tokens[0].n = 25; }
+    if (isCet4Track) {
+      if (dow === 0) tokens[0].minutes = 8;
+      if (dow === 6) { tokens[0].minutes = 10; tokens[0].n = 25; }
+    }
     return tokens;
   }
 
   if (phase === 4) {
-    tokens.push(baseVocab(4, settings, 20, 8));
+    const isCet4Track = settings.track === 'cet4';
+    tokens.push(isCet4Track ? baseVocab(4, settings, 20, 8) : storyVocab(dateStr, 8));
     switch (k) {
       case 0: tokens.push({ type: 'listen', groups: 2, minutes: 12 }); break;
       case 1: tokens.push({ type: 'cloze', minutes: 12 }); break;
@@ -270,6 +292,7 @@ export function getTaskTokens(dateStr, settings = DEFAULT_SETTINGS) {
       default: {
         // 如果用户把考试日改到更晚，继续“冲刺保温”循环
         tokens[0].minutes = 8;
+        if (isCet4Track) tokens[0].n = 20;
         if (dow === 6) tokens.push({ type: 'listenFull', minutes: 25 }, { type: 'review', minutes: 15 });
         else if (dow === 0) tokens.push({ type: 'readingFull', minutes: 30 }, { type: 'writing', minutes: 15 });
         else if (dow === 1 || dow === 3) tokens.push({ type: 'listen', groups: 2, minutes: 12 });
@@ -279,13 +302,17 @@ export function getTaskTokens(dateStr, settings = DEFAULT_SETTINGS) {
       }
     }
     if (k === 4 || k === 5) tokens[0].minutes = 10;
+    if (!isCet4Track) tokens[0].minutes = 8;
     return tokens;
   }
   return tokens;
 }
 
-function phase2Tokens(isCet4, dow) {
-  const mk = (n, m) => ({ type: isCet4 ? 'vocab4' : 'vocab', src: isCet4 ? 'cet4' : 'cet6', n, minutes: m });
+function phase2Tokens(isCet4, dow, dateStr) {
+  // 四级保底路线仍用逐词卡片；六级直通路线用故事配额（3/1–4/30 每天 12 词）
+  const mk = (n, m) => (isCet4
+    ? { type: 'vocab4', src: 'cet4', n, minutes: m }
+    : storyVocab(dateStr, m));
   if (dow === 1) return [mk(25, 10), { type: 'listen', groups: 1, minutes: isCet4 ? 10 : 12 }];
   if (dow === 2) return [mk(20, 8), { type: 'cloze', minutes: isCet4 ? 10 : 12 }];
   if (dow === 3) {
@@ -448,11 +475,24 @@ function makeTask(token, ctx) {
     case 'vocab':
     case 'vocab4': {
       const src = token.src;
+      if (type === 'vocab' && token.n === 0) {
+        const reviewRoute = `#/vocab?src=${src}&n=0&mode=review&task=${id}&date=${dateStr}`;
+        return {
+          id, type, kind, min: false, src, n: 0,
+          title: taskTitle(type, { src }) + ' · 复习到期词',
+          detail: '新词已学完：今天只复习到期词，快速过一遍卡片',
+          why: taskWhy(type),
+          minutes: token.minutes, route: reviewRoute, minRoute: reviewRoute,
+        };
+      }
       const std = `#/vocab?src=${src}&n=${token.n}&mode=daily&task=${id}&date=${dateStr}`;
       const minRoute = `#/vocab?src=${src}&n=10&mode=review&task=${id}&date=${dateStr}`;
       return {
         id, type, kind, min: false, src, n: token.n,
-        title: taskTitle(type, { src }), detail: taskDetail(type, { n: token.n }),
+        title: taskTitle(type, { src }),
+        detail: (type === 'vocab' && src === 'cet6')
+          ? `故事 ${token.n} 个新词 + 到期复习：读故事 → 挖空填词 → 听写 → 跟读`
+          : taskDetail(type, { n: token.n }),
         why: taskWhy(type),
         minutes: token.minutes, route: std, minRoute,
       };

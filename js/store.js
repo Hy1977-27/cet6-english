@@ -22,6 +22,7 @@ export function defaultState() {
     settings: { ...DEFAULT_SETTINGS },
     daily: {},
     vocab: {},
+    stories: {},
     reading: {},
     listening: {},
     wrongbook: {},
@@ -40,6 +41,7 @@ function normalize(raw) {
     settings: { ...DEFAULT_SETTINGS, ...(raw.settings && typeof raw.settings === 'object' ? raw.settings : {}) },
     daily: raw.daily && typeof raw.daily === 'object' ? raw.daily : {},
     vocab: raw.vocab && typeof raw.vocab === 'object' ? raw.vocab : {},
+    stories: raw.stories && typeof raw.stories === 'object' ? raw.stories : {},
     reading: raw.reading && typeof raw.reading === 'object' ? raw.reading : {},
     listening: raw.listening && typeof raw.listening === 'object' ? raw.listening : {},
     wrongbook: raw.wrongbook && typeof raw.wrongbook === 'object' ? raw.wrongbook : {},
@@ -303,6 +305,34 @@ export function buildVocabQueue(src, words, nNew, mode, todayStr = localDateStr(
   let queue = [...due, ...fresh.slice(0, wantNew)];
   if (mode === 'review' && queue.length === 0) queue = fresh.slice(0, Math.min(10, nNew || 10));
   return queue.map(w => ({ ...w, _src: src }));
+}
+
+// ---------------------------------------------------------------------------
+// 单词故事
+// ---------------------------------------------------------------------------
+export function getStoryRecord(id) {
+  return state.stories[id] || null;
+}
+
+export function isStoryDone(id) {
+  return Boolean(state.stories[id] && state.stories[id].done);
+}
+
+export function markStoryDone(id, payload = {}) {
+  const prev = state.stories[id] || {};
+  state.stories[id] = {
+    ...prev,
+    ...payload,
+    done: true,
+    completedAt: new Date().toISOString(),
+    attempts: (prev.attempts || 0) + 1,
+  };
+  saveState();
+  return state.stories[id];
+}
+
+export function storyDoneCount() {
+  return Object.values(state.stories).filter(s => s && s.done).length;
 }
 
 // ---------------------------------------------------------------------------

@@ -5,7 +5,7 @@
  *  - 导航请求离线回退到缓存 index.html
  * 变更缓存清单/版本时同步修改 VERSION。
  */
-const VERSION = 'v1.0.3';
+const VERSION = 'v1.1.0';
 const SHELL_CACHE = `cet6-shell-${VERSION}`;
 const DATA_CACHE = `cet6-data-${VERSION}`;
 const AUDIO_CACHE = 'cet6-audio-v1';
@@ -22,6 +22,7 @@ const SHELL_FILES = [
   './js/pages/today.js',
   './js/pages/plan.js',
   './js/pages/vocab.js',
+  './js/pages/vocab_story.js',
   './js/pages/listening.js',
   './js/pages/reading.js',
   './js/pages/writing.js',
@@ -41,6 +42,7 @@ const DATA_FILES = [
   './data/materials.json',
   './data/words.json',
   './data/words_cet4.json',
+  './data/stories.json',
   './data/exams/cet6_2024_06_1.json',
   './data/exams/cet6_2024_06_2.json',
   './data/exams/cet6_2024_06_3.json',
