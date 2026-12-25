@@ -176,10 +176,11 @@ export async function renderStory(root, params) {
   const stepsEl = () => root.querySelector('#story-steps');
 
   function paintSteps() {
-    if (!stepsEl()) return;
-    stepsEl.innerHTML = STEPS.map((label, i) => {
+    const box = stepsEl();
+    if (!box) return;
+    box.innerHTML = STEPS.map((label, i) => {
       const done = finished || i < step;
-      const clickable = i <= maxStep && i <= 3 && !finished;
+      const clickable = i <= 3 && !finished;
       return `<button type="button" class="story-step ${i === step ? 'active' : ''} ${done ? 'done' : ''}" ${clickable ? `data-step="${i}"` : 'disabled'}>
         <span class="ss-num">${done && i !== step ? '✓' : i + 1}</span><span>${label}</span>
       </button>`;
@@ -187,12 +188,13 @@ export async function renderStory(root, params) {
   }
 
   function goStep(n) {
-    if (n > maxStep) return;
+    if (finished || n < 0 || n > 3) return;
     stopFull();
     stopRecording();
+    maxStep = Math.max(maxStep, n);
     step = n;
     paint();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }
 
   function paint() {
@@ -248,10 +250,12 @@ export async function renderStory(root, params) {
         <div class="story-text cloze-text">
           ${story.paragraphs.map(p => `<p>${blanked(p, 'cloze')}</p>`).join('')}
         </div>
-        <div class="btn-row mt-16" style="justify-content:center">
+        <div class="btn-row mt-16 story-nav" style="justify-content:center">
+          <button class="btn ghost sm" type="button" data-act="prev-step">${icon('left', 13)} 上一步</button>
           ${clozeChecked
-            ? `<button class="btn soft" type="button" data-act="redo-cloze">重做错的</button><button class="btn primary" type="button" data-act="go-dict">${icon('right', 14)} 下一步：听写</button>`
+            ? `<button class="btn soft" type="button" data-act="redo-cloze">重做错的</button>`
             : `<button class="btn primary" type="button" data-act="check-cloze">检查答案</button>`}
+          <button class="btn ${clozeChecked ? 'primary' : 'soft'}" type="button" data-act="go-dict">下一步：听写 ${icon('right', 14)}</button>
         </div>
         <div class="ex-tip story-result-tip" id="cloze-result" ${clozeChecked ? '' : 'hidden'}>${esc(clozeResultText())}</div>
       </div>`;
@@ -290,10 +294,12 @@ export async function renderStory(root, params) {
               <div class="dict-reveal" ${dictChecked ? '' : 'hidden'}><b>原文：</b>${highlighted(it.en)}</div>
             </div>`).join('')}
         </div>
-        <div class="btn-row mt-16" style="justify-content:center">
+        <div class="btn-row mt-16 story-nav" style="justify-content:center">
+          <button class="btn ghost sm" type="button" data-act="prev-step">${icon('left', 13)} 上一步</button>
           ${dictChecked
-            ? `<button class="btn soft" type="button" data-act="redo-dict">重做错的</button><button class="btn primary" type="button" data-act="go-shadow">${icon('right', 14)} 下一步：跟读</button>`
+            ? `<button class="btn soft" type="button" data-act="redo-dict">重做错的</button>`
             : `<button class="btn primary" type="button" data-act="check-dict">检查听写</button>`}
+          <button class="btn ${dictChecked ? 'primary' : 'soft'}" type="button" data-act="go-shadow">下一步：跟读 ${icon('right', 14)}</button>
         </div>
         <div class="ex-tip story-result-tip" id="dict-result" ${dictChecked ? '' : 'hidden'}>${esc(dictResultText())}</div>
       </div>`;
@@ -318,7 +324,8 @@ export async function renderStory(root, params) {
               </div>
             </div>`).join('')}
         </div>
-        <div class="btn-row mt-16" style="justify-content:center">
+        <div class="btn-row mt-16 story-nav" style="justify-content:center">
+          <button class="btn ghost sm" type="button" data-act="prev-step">${icon('left', 13)} 上一步</button>
           <button class="btn primary" type="button" data-act="finish-story">完成故事，记入复习计划 ✓</button>
         </div>
       </div>`;
@@ -365,6 +372,7 @@ export async function renderStory(root, params) {
         <p class="sub">${esc(story.titleZh || story.title)} · 第 ${storyNo} / ${stories.length} 篇 · ${sWords.length} 个目标词 · 已学完 ${storyDoneCount()} 篇</p>
       </div>
       <div class="story-steps" id="story-steps"></div>
+      <p class="tiny faint center story-steps-tip">点上方任意步骤都能切换：读故事 → 挖空填词 → 听写 → 跟读</p>
       <div id="story-stage"></div>
       <p class="tiny faint center mt-12"><a href="#/vocab?src=cet6&mode=review">今天到期词？去快速复习 →</a></p>
       ${sourceNote()}
@@ -422,6 +430,7 @@ export async function renderStory(root, params) {
     switch (act) {
       case 'close-sheet': closeSheet(); break;
       case 'play-word': if (sheetWord) playClip(audioUrl('audio/words/' + sheetWord + '.mp3')); break;
+      case 'prev-step': goStep(step - 1); break;
       case 'go-cloze': maxStep = Math.max(maxStep, 1); goStep(1); break;
       case 'go-dict': maxStep = Math.max(maxStep, 2); goStep(2); break;
       case 'go-shadow': maxStep = Math.max(maxStep, 3); goStep(3); break;
@@ -441,8 +450,8 @@ export async function renderStory(root, params) {
         clozeChecked = true;
         const tip = root.querySelector('#cloze-result');
         if (tip) { tip.hidden = false; tip.textContent = clozeResultText(); }
-        const row = root.querySelector('.story-card .btn-row');
-        if (row) row.innerHTML = `<button class="btn soft" type="button" data-act="redo-cloze">重做错的</button><button class="btn primary" type="button" data-act="go-dict">${icon('right', 14)} 下一步：听写</button>`;
+        const row = root.querySelector('.story-nav');
+        if (row) row.innerHTML = `<button class="btn ghost sm" type="button" data-act="prev-step">${icon('left', 13)} 上一步</button><button class="btn soft" type="button" data-act="redo-cloze">重做错的</button><button class="btn primary" type="button" data-act="go-dict">下一步：听写 ${icon('right', 14)}</button>`;
         if (!wrongNow) toast('全对！', 'success');
         break;
       }
@@ -477,8 +486,8 @@ export async function renderStory(root, params) {
         root.querySelectorAll('.dict-reveal').forEach(d => { d.hidden = false; });
         const tip = root.querySelector('#dict-result');
         if (tip) { tip.hidden = false; tip.textContent = dictResultText(); }
-        const row = root.querySelector('.story-card .btn-row');
-        if (row) row.innerHTML = `<button class="btn soft" type="button" data-act="redo-dict">重做错的</button><button class="btn primary" type="button" data-act="go-shadow">${icon('right', 14)} 下一步：跟读</button>`;
+        const row = root.querySelector('.story-nav');
+        if (row) row.innerHTML = `<button class="btn ghost sm" type="button" data-act="prev-step">${icon('left', 13)} 上一步</button><button class="btn soft" type="button" data-act="redo-dict">重做错的</button><button class="btn primary" type="button" data-act="go-shadow">下一步：跟读 ${icon('right', 14)}</button>`;
         if (!wrongNow) toast('听写全对！', 'success');
         break;
       }
@@ -529,7 +538,7 @@ export async function renderStory(root, params) {
         break;
       }
       case 'finish-story': {
-        if (!clozeChecked || !dictChecked) { toast('先完成「挖空填词」和「听写」再结束哦'); break; }
+        if ((!clozeChecked || !dictChecked) && !window.confirm('还有步骤没点「检查」（挖空/听写）。直接完成的话，没检查的词会按“模糊”排到明天复习。确定结束吗？')) break;
         await finishStory();
         break;
       }
@@ -556,8 +565,9 @@ export async function renderStory(root, params) {
     stopFull();
     stopRecording();
     let correct = 0;
+    const skipped = (!clozeChecked ? 1 : 0) + (!dictChecked ? 1 : 0);
     for (const w of sWords) {
-      const wrongCount = (clozeWrong.has(w) ? 1 : 0) + (dictWrong.has(w) ? 1 : 0);
+      const wrongCount = (clozeWrong.has(w) ? 1 : 0) + (dictWrong.has(w) ? 1 : 0) + skipped;
       if (wrongCount === 0) correct += 1;
       const quality = wrongCount === 0 ? 'known' : wrongCount === 1 ? 'fuzzy' : 'forgot';
       gradeWord('cet6', w, quality, today);

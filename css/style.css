@@ -853,3 +853,5 @@ details.reveal summary .chip { margin-left: 6px; }
 .ws-word { font-family: var(--serif); font-size: 29px; font-weight: 700; color: var(--ink); }
 .ws-phon { font-size: 13.5px; color: var(--teal); margin-top: 3px; }
 .ws-trans { font-size: 14.5px; line-height: 1.7; color: var(--ink-2); margin: 9px 0 13px; }
+.story-steps-tip { margin: -4px 0 10px; }
+.story-nav { flex-wrap: wrap; }
