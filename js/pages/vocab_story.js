@@ -389,6 +389,7 @@ export async function renderStory(root, params) {
       <p class="tiny faint center story-steps-tip">点上方任意步骤都能切换：读故事 → 挖空填词 → 听写 → 跟读</p>
       <div id="story-stage"></div>
       <p class="tiny faint center mt-12"><a href="#/vocab?src=cet6&mode=review">今天到期词？去快速复习 →</a></p>
+      <p class="tiny faint center">故事与译文由 AI 生成并经程序校验（目标词完整、篇幅达标），仅供学习参考。</p>
       ${sourceNote()}
       <div class="word-sheet" id="word-sheet" hidden>
         <div class="word-sheet-card">

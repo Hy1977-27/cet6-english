@@ -273,7 +273,7 @@ def make_audio(record, force=False):
             if fn.startswith(sid + "_") and fn.endswith(".mp3"):
                 os.remove(os.path.join(AUDIO_DIR, fn))
     paths = [os.path.join(BASE, s["audio"]) for s in record["sentences"]]
-    with ThreadPoolExecutor(5) as pool:
+    with ThreadPoolExecutor(3) as pool:
         results = list(pool.map(lambda p: tts_sentence(p[1], p[0]), zip(paths, [s["en"] for s in record["sentences"]])))
     bad = [i + 1 for i, ok in enumerate(results) if not ok]
     if bad:
@@ -309,6 +309,7 @@ def main():
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--audio-only", action="store_true")
     ap.add_argument("--no-audio", action="store_true")
+    ap.add_argument("--workers", type=int, default=3)
     args = ap.parse_args()
     groups = build_groups()
     by_id = {g["id"]: g for g in groups}
@@ -319,27 +320,47 @@ def main():
     db = load_stories()
     existing = {s["id"]: s for s in db["stories"]}
 
-    for g in todo:
-        sid = g["id"]
-        if args.audio_only:
+    if args.audio_only:
+        for g in todo:
+            sid = g["id"]
             rec = existing.get(sid)
             if not rec:
-                raise SystemExit(f"{sid} 还没有故事记录")
+                print(f"[{sid}] 还没有故事记录，跳过")
+                continue
             n = make_audio(rec, force=True)
-            print(f"[{sid}] 音频 {n} 句完成")
-            continue
+            print(f"[{sid}] 音频 {n} 句完成", flush=True)
+        return
+
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def work(g):
+        sid = g["id"]
         data = generate_story(g, force=args.force)
         rec = make_story_record(g, data)
         if not args.no_audio:
-            n = make_audio(rec, force=args.force)
-            rec["audioCount"] = n
-        existing[sid] = rec
-        print(f"[{sid}] 故事完成：{rec['title']} | {len(rec['words'])} 词 | {len(rec['sentences'])} 句 | 音 {'skipped' if args.no_audio else 'ok'}", flush=True)
-        db["stories"] = list(existing.values())
-        save_stories(db)
+            rec["audioCount"] = make_audio(rec, force=args.force)
+        return sid, rec
+
+    failures = []
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futs = {pool.submit(work, g): g["id"] for g in todo}
+        for fut in as_completed(futs):
+            sid = futs[fut]
+            try:
+                _, rec = fut.result()
+            except Exception as e:  # noqa: BLE001
+                failures.append(sid)
+                print(f"[{sid}] FAIL: {e}", flush=True)
+                continue
+            existing[sid] = rec
+            db["stories"] = list(existing.values())
+            save_stories(db)
+            print(f"[{sid}] 完成：{rec['title']} | {len(rec['words'])} 词 | {len(rec['sentences'])} 句 | 音 {'skipped' if args.no_audio else 'ok'}", flush=True)
     db["stories"] = list(existing.values())
     save_stories(db)
-    print("stories.json 现有", len(db["stories"]), "篇")
+    print("stories.json 现有", len(db["stories"]), "篇", "| 本次失败", len(failures), failures[:20])
+    if failures:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
