@@ -78,6 +78,20 @@ export async function renderStory(root, params) {
     return { ...s, idx, words: ws };
   }).filter(x => x.words.length > 0);
 
+  // 每个目标词在故事里的原句 + 所在段中文译文
+  const wordContext = {};
+  sWords.forEach(w => {
+    const re = new RegExp('\\b' + escapeRe(w) + '\\b', 'i');
+    for (let pi = 0; pi < story.paragraphs.length; pi++) {
+      const para = story.paragraphs[pi];
+      if (!re.test(para)) continue;
+      const sents = para.split(/(?<=[.!?])\s+(?=["“'‘]?[A-Z0-9])/).map(x => x.trim()).filter(Boolean);
+      const sentence = sents.find(x => re.test(x)) || para;
+      wordContext[w] = { sentence, zh: (story.zh || [])[pi] || '' };
+      break;
+    }
+  });
+
   // ---------- 音频 ----------
   let fullAudio = null;
   let fullPlaying = false;
@@ -379,10 +393,14 @@ export async function renderStory(root, params) {
       <div class="word-sheet" id="word-sheet" hidden>
         <div class="word-sheet-card">
           <button class="word-sheet-close" type="button" data-act="close-sheet" aria-label="关闭">×</button>
-          <div class="ws-word" id="ws-word"></div>
-          <div class="ws-phon" id="ws-phon"></div>
+          <div class="ws-word-row"><span class="ws-word" id="ws-word"></span><span class="ws-phon" id="ws-phon"></span></div>
           <div class="ws-trans" id="ws-trans"></div>
-          <button class="btn primary sm" type="button" data-act="play-word">${icon('volume', 15)} 听发音</button>
+          <div class="ws-context" id="ws-context"></div>
+          <div class="ws-actions">
+            <button class="btn soft sm" type="button" data-act="prev-word">← 上一个词</button>
+            <button class="btn primary sm" type="button" data-act="play-word">${icon('volume', 15)} 听发音</button>
+            <button class="btn soft sm" type="button" data-act="next-word">下一个词 →</button>
+          </div>
         </div>
       </div>
     </div>`;
@@ -395,8 +413,23 @@ export async function renderStory(root, params) {
     root.querySelector('#ws-word').textContent = info.w;
     root.querySelector('#ws-phon').textContent = [info.p ? `/${info.p}/` : '', info.uk && info.uk !== info.p ? `英 /${info.uk}/` : ''].filter(Boolean).join(' · ');
     root.querySelector('#ws-trans').textContent = info.t || '';
+    const ctx = wordContext[w];
+    const ctxBox = root.querySelector('#ws-context');
+    if (ctx) {
+      const marked = esc(ctx.sentence).replace(new RegExp('\\b(' + escapeRe(w) + ')\\b', 'gi'), '<mark>$1</mark>');
+      ctxBox.innerHTML = `<div class="ws-ctx-label">故事原句</div><div class="ws-ctx-en">${marked}</div>` +
+        (ctx.zh ? `<div class="ws-ctx-label">本段译文</div><div class="ws-ctx-zh">${esc(ctx.zh)}</div>` : '');
+    } else {
+      ctxBox.innerHTML = '';
+    }
     sheet.hidden = false;
     playClip(audioUrl('audio/words/' + w + '.mp3'));
+  }
+  function stepWord(delta) {
+    if (!sheetWord) return;
+    const idx = sWords.indexOf(sheetWord);
+    const next = sWords[(idx + delta + sWords.length) % sWords.length];
+    if (next) openSheet(next);
   }
   function closeSheet() {
     const sheet = root.querySelector('#word-sheet');
@@ -430,6 +463,8 @@ export async function renderStory(root, params) {
     switch (act) {
       case 'close-sheet': closeSheet(); break;
       case 'play-word': if (sheetWord) playClip(audioUrl('audio/words/' + sheetWord + '.mp3')); break;
+      case 'prev-word': stepWord(-1); break;
+      case 'next-word': stepWord(1); break;
       case 'prev-step': goStep(step - 1); break;
       case 'go-cloze': maxStep = Math.max(maxStep, 1); goStep(1); break;
       case 'go-dict': maxStep = Math.max(maxStep, 2); goStep(2); break;

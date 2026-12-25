@@ -855,3 +855,20 @@ details.reveal summary .chip { margin-left: 6px; }
 .ws-trans { font-size: 14.5px; line-height: 1.7; color: var(--ink-2); margin: 9px 0 13px; }
 .story-steps-tip { margin: -4px 0 10px; }
 .story-nav { flex-wrap: wrap; }
+
+/* 点词卡片：非模态底部浮层（不遮罩、不挡正文点击） */
+.word-sheet { position: fixed; left: 0; right: 0; top: auto; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 80; background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px; pointer-events: none; }
+.word-sheet[hidden] { display: none; }
+.word-sheet-card { pointer-events: auto; position: relative; width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 20px; padding: 12px 14px 11px; box-shadow: var(--shadow-lg); text-align: left; }
+.word-sheet-close { top: 6px; right: 8px; }
+.ws-word-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding-right: 30px; }
+.word-sheet .ws-word { font-size: 24px; line-height: 1.25; }
+.word-sheet .ws-phon { margin-top: 0; font-size: 13px; }
+.word-sheet .ws-trans { margin: 4px 0 7px; font-size: 13.5px; line-height: 1.6; }
+.ws-context { background: var(--card-soft); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; max-height: 26vh; overflow: auto; }
+.ws-ctx-label { font-size: 10.5px; font-weight: 800; color: var(--teal); letter-spacing: .05em; margin-top: 6px; }
+.ws-ctx-label:first-child { margin-top: 0; }
+.ws-ctx-en { font-family: var(--serif); font-size: 14px; line-height: 1.65; color: var(--ink); }
+.ws-ctx-en mark { background: var(--teal-soft); color: #114f49; padding: 0 2px; border-radius: 3px; }
+.ws-ctx-zh { font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.ws-actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 9px; }
